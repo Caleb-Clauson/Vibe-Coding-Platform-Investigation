@@ -77,6 +77,12 @@ export function ExtenderSection() {
                     </p>
                     <p className="reading-meta">Nearest reading: {rec.nearestReadingName}</p>
                     <p className="reading-meta">{rec.rationale}</p>
+                    <p className="reading-meta extender-type-line">
+                      <span className="extender-type-badge">{rec.recommendedType.type.name}</span>
+                      &nbsp;~${rec.recommendedType.type.priceUsd} · {rec.recommendedType.type.maxSpeedMbps} Mbps ·{' '}
+                      {rec.recommendedType.type.wiredBackhaul ? 'Wired backhaul' : 'Wireless backhaul'}
+                    </p>
+                    <p className="reading-meta">{rec.recommendedType.reason}</p>
                   </div>
                 </li>
               ))}

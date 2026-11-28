@@ -20,6 +20,14 @@ export function ExtenderTooltip({ recommendation: rec, index }: ExtenderTooltipP
       <p className="floor-tooltip-meta">Covers {rec.coverageCellCount} weak coverage cells</p>
       <p className="floor-tooltip-meta">Nearest reading: {rec.nearestReadingName} ({rec.nearestReadingDistance} units away)</p>
       <p className="floor-tooltip-meta">{rec.rationale}</p>
+      <p className="floor-tooltip-meta floor-tooltip-extender-type">
+        Recommended extender: {rec.recommendedType.type.name}
+      </p>
+      <p className="floor-tooltip-meta">
+        ~${rec.recommendedType.type.priceUsd} · {rec.recommendedType.type.maxSpeedMbps} Mbps ·{' '}
+        {rec.recommendedType.type.wiredBackhaul ? 'Wired backhaul' : 'Wireless backhaul'}
+      </p>
+      <p className="floor-tooltip-meta">{rec.recommendedType.reason}</p>
     </div>
   );
 }
