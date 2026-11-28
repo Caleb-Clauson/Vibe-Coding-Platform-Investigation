@@ -14,7 +14,7 @@ export function ExtenderTooltip({ recommendation: rec, index }: ExtenderTooltipP
     <div className={`floor-tooltip floor-tooltip-${edge}`} style={{ left, top }} role="tooltip">
       <p className="floor-tooltip-title">Extender spot #{index + 1}</p>
       <p>
-        <span className="legend-dot" style={{ background: '#1e5eb8' }} /> Current signal ~{rec.signalDbm} dBm
+        <span className="legend-dot" style={{ background: '#0d9488' }} /> Current signal ~{rec.signalDbm} dBm
       </p>
       <p className="floor-tooltip-meta">Estimated lift: +{rec.estimatedLiftDb} dB toward a usable target</p>
       <p className="floor-tooltip-meta">Covers {rec.coverageCellCount} weak coverage cells</p>

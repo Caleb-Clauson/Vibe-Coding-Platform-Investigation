@@ -40,7 +40,7 @@ export function ExtenderSection() {
             </div>
             <div className="map-legend">
               <span className="map-legend-item">
-                <span className="legend-dot" style={{ background: '#1e5eb8' }} />
+                <span className="legend-dot" style={{ background: '#0d9488' }} />
                 Recommended extender spot
               </span>
               <span className="map-legend-item">
@@ -48,7 +48,7 @@ export function ExtenderSection() {
                 Estimated coverage area
               </span>
               <span className="map-legend-item">
-                <span className="legend-dot" style={{ background: '#b42318', opacity: 0.85 }} />
+                <span className="legend-dot" style={{ background: '#134e4a', opacity: 0.85 }} />
                 Weak coverage (below -70 dBm)
               </span>
             </div>

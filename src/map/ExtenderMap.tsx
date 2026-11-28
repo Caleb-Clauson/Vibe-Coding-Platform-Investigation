@@ -4,8 +4,11 @@ import type { MapPoint } from '../lib/signalEstimate';
 import { HEAT_CELL_STEP, buildHeatCells } from '../lib/heatmapGrid';
 import { WIFI_THRESHOLDS } from '../lib/wifiAnalysis';
 import { ROOM_LABELS, WALLS } from './floorLayout';
-import { heatColor } from './heatColor';
+import { extenderHeatColor } from './extenderHeatColor';
 import type { ExtenderRecommendation } from '../lib/extenderPlacement';
+
+const EXTENDER_ACCENT = '#0d9488';
+const EXTENDER_ACCENT_DARK = '#0f766e';
 
 const WIDTH = 1000;
 const HEIGHT = 780;
@@ -53,13 +56,13 @@ export function ExtenderMap({ measurements, recommendations, hoveredId, onHover 
           <path d="M0 56 L28 0" stroke="#ffffff" strokeWidth="5" />
         </pattern>
         <radialGradient id="extender-coverage" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#1e5eb8" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#1e5eb8" stopOpacity="0" />
+          <stop offset="0%" stopColor={EXTENDER_ACCENT} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={EXTENDER_ACCENT} stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      <rect x={PADDING} y={PADDING} width={WIDTH - PADDING * 2} height={BUILDING_BOTTOM - PADDING} fill="#f1f5f9" />
-      <rect x={PADDING} y={BUILDING_BOTTOM} width={WIDTH - PADDING * 2} height={HEIGHT - BUILDING_BOTTOM - PADDING} fill="#64748b" />
+      <rect x={PADDING} y={PADDING} width={WIDTH - PADDING * 2} height={BUILDING_BOTTOM - PADDING} fill="#eef6f6" />
+      <rect x={PADDING} y={BUILDING_BOTTOM} width={WIDTH - PADDING * 2} height={HEIGHT - BUILDING_BOTTOM - PADDING} fill="#5b7a7a" />
 
       <WeakHeatLayer measurements={measurements} />
 
@@ -72,8 +75,8 @@ export function ExtenderMap({ measurements, recommendations, hoveredId, onHover 
       </g>
 
       <rect x={PADDING} y={BUILDING_BOTTOM} width={WIDTH - PADDING * 2} height={HEIGHT - BUILDING_BOTTOM - PADDING} fill="url(#lot-lines-ext)" opacity={0.7} pointerEvents="none" />
-      <rect x={PADDING} y={PADDING} width={WIDTH - PADDING * 2} height={BUILDING_BOTTOM - PADDING} fill="none" stroke="#1e293b" strokeWidth="6" pointerEvents="none" />
-      <line x1={PADDING} y1={BUILDING_BOTTOM} x2={WIDTH - PADDING} y2={BUILDING_BOTTOM} stroke="#1e293b" strokeWidth="6" pointerEvents="none" />
+      <rect x={PADDING} y={PADDING} width={WIDTH - PADDING * 2} height={BUILDING_BOTTOM - PADDING} fill="none" stroke="#134e4a" strokeWidth="6" pointerEvents="none" />
+      <line x1={PADDING} y1={BUILDING_BOTTOM} x2={WIDTH - PADDING} y2={BUILDING_BOTTOM} stroke="#134e4a" strokeWidth="6" pointerEvents="none" />
 
       <g aria-hidden="true" pointerEvents="none">
         {ROOM_LABELS.map((room) => {
@@ -117,8 +120,8 @@ export function ExtenderMap({ measurements, recommendations, hoveredId, onHover 
             onPointerLeave={() => onHover(null)}
           >
             <title>Extender spot {rec.id.replace('ext-', '#')}: current {rec.signalDbm} dBm, ~{rec.estimatedLiftDb} dB lift</title>
-            <circle cx={cx} cy={cy} r={radius + 5} fill="#1e5eb8" opacity={0.18} />
-            <circle cx={cx} cy={cy} r={radius} fill="#1e5eb8" stroke="#ffffff" strokeWidth="4" />
+            <circle cx={cx} cy={cy} r={radius + 5} fill={EXTENDER_ACCENT} opacity={0.2} />
+            <circle cx={cx} cy={cy} r={radius} fill={EXTENDER_ACCENT_DARK} stroke="#ffffff" strokeWidth="4" />
             <text x={cx} y={cy} dominantBaseline="central" textAnchor="middle" fontSize="14" fontWeight="700" fill="#ffffff" pointerEvents="none">
               {rec.id.replace('ext-', '#')}
             </text>
@@ -146,7 +149,7 @@ const WeakHeatLayer = memo(function WeakHeatLayer({ measurements }: { measuremen
             y={cy - cellHeight / 2}
             width={cellWidth}
             height={cellHeight}
-            fill={heatColor(cell.signalDbm)}
+            fill={extenderHeatColor(cell.signalDbm)}
             opacity={dim}
           />
         );
