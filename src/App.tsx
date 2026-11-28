@@ -6,6 +6,7 @@ import { FindingsSection } from './sections/FindingsSection';
 import { FixReportSection } from './sections/FixReportSection';
 import { ComparisonSection } from './sections/ComparisonSection';
 import { ExtenderSection } from './sections/ExtenderSection';
+import { InterferenceSection } from './sections/InterferenceSection';
 import './sections/comparison.css';
 import { DashboardSection, type WorkspaceSection } from './sections/DashboardSection';
 
@@ -16,6 +17,7 @@ const SECTIONS: { id: SectionId; label: string }[] = [
   { id: 'survey', label: 'Survey' },
   { id: 'map', label: 'Map' },
   { id: 'extenders', label: 'Extenders' },
+  { id: 'interference', label: 'Interference' },
   { id: 'findings', label: 'Findings' },
   { id: 'fix-report', label: 'Fix Report' },
   { id: 'compare', label: 'Compare Surveys' },
@@ -62,6 +64,7 @@ function AppShell() {
         {activeId === 'survey' && <SurveySection />}
         {activeId === 'map' && <MapSection />}
         {activeId === 'extenders' && <ExtenderSection />}
+        {activeId === 'interference' && <InterferenceSection />}
         {activeId === 'findings' && <FindingsSection />}
         {activeId === 'fix-report' && <FixReportSection />}
         <div hidden={activeId !== 'compare'}><ComparisonSection /></div>
