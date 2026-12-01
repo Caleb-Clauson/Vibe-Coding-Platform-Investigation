@@ -4,7 +4,7 @@ import { DEMO_MEASUREMENTS } from '../data/demoSurvey';
 import { parseSnapshots, SNAPSHOT_KEY } from '../lib/surveyComparison';
 import { exportSurvey, importSurvey } from '../lib/surveyTransfer';
 
-export type WorkspaceSection = 'dashboard' | 'survey' | 'map' | 'findings' | 'fix-report' | 'compare';
+export type WorkspaceSection = 'dashboard' | 'survey' | 'map' | 'extenders' | 'interference' | 'findings' | 'fix-report' | 'compare';
 
 export function DashboardSection({ navigate }: { navigate: (section: WorkspaceSection) => void }) {
   const { measurements, replaceMeasurements, storageError } = useMeasurements();
