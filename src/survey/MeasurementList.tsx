@@ -1,4 +1,5 @@
 import type { Measurement } from '../types';
+import { SECURITY_LABELS, getSecurityConfiguration } from '../lib/securityConfiguration';
 
 interface MeasurementListProps {
   measurements: Measurement[];
@@ -27,6 +28,7 @@ export function MeasurementList({ measurements, editingId, onEdit, onDelete }: M
             <p className="reading-meta">
               Network: {measurement.ssid} · Access point: {measurement.bssid}
             </p>
+            <p className="reading-meta">Security: {SECURITY_LABELS[getSecurityConfiguration(measurement).securityMode]}</p>
           </div>
           <div className="reading-actions">
             <button

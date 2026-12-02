@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Measurement, MeasurementInput, WiFiFinding } from '../types';
+import type { Measurement, MeasurementInput, RiskAssessment, WiFiFinding } from '../types';
 import { APPROVED_ACCESS_POINTS } from '../data/demoSurvey';
 import { loadMeasurements, saveMeasurements } from '../lib/measurementStorage';
 import { analyzeWifiMeasurements } from '../lib/wifiAnalysis';
+import { summarizeRiskAssessment } from '../lib/findingPresentation';
 
 interface MeasurementContextValue {
   measurements: Measurement[];
   findings: WiFiFinding[];
+  riskAssessment: RiskAssessment;
   storageError: boolean;
   addMeasurement: (input: MeasurementInput) => void;
   updateMeasurement: (id: string, input: MeasurementInput) => void;
@@ -27,6 +29,7 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
     () => analyzeWifiMeasurements(measurements, APPROVED_ACCESS_POINTS),
     [measurements],
   );
+  const riskAssessment = useMemo(() => summarizeRiskAssessment(measurements, findings), [measurements, findings]);
 
   useEffect(() => {
     setStorageError(!saveMeasurements(measurements));
@@ -36,6 +39,7 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
     () => ({
       measurements,
       findings,
+      riskAssessment,
       storageError,
       addMeasurement: (input) =>
         setMeasurements((previous) => [...previous, { id: createId(), ...input }]),
@@ -47,7 +51,7 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
         setMeasurements((previous) => previous.filter((measurement) => measurement.id !== id)),
       replaceMeasurements: (next) => setMeasurements(next),
     }),
-    [measurements, findings, storageError],
+    [measurements, findings, riskAssessment, storageError],
   );
 
   return <MeasurementContext.Provider value={value}>{children}</MeasurementContext.Provider>;

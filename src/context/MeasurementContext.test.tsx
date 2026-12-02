@@ -39,10 +39,10 @@ describe('shared measurement findings', () => {
   it('derives findings from persisted measurements on initial load', () => {
     testDom.window.localStorage.setItem(STORAGE_KEY, JSON.stringify(DEMO_MEASUREMENTS));
     const { result } = renderHook(useMeasurements, { wrapper });
-    assert.equal(result.current.measurements.length, 10);
+    assert.equal(result.current.measurements.length, DEMO_MEASUREMENTS.length);
     assert.deepEqual(result.current.findings.map((finding) => finding.affectedMeasurementIds).sort(), [
-      ['demo-04'], ['demo-05'], ['demo-06', 'demo-07', 'demo-08'], ['demo-09', 'demo-10'],
-    ]);
+      ['demo-04'], ['demo-05'], ['demo-09', 'demo-10'], ['demo-11'], ['demo-12'], ['demo-13'], ['demo-13'], ['demo-14'], ['demo-14'],
+    ].sort());
   });
 
   it('updates findings on add, edit across thresholds, and deletion', () => {
@@ -76,7 +76,7 @@ describe('shared measurement findings', () => {
 
     act(() => result.current.updateMeasurement(id, input({ signalDbm: -50 })));
     assert.equal(result.current.findings.length, 0);
-    act(() => result.current.updateMeasurement(id, input({ signalDbm: -50, bssid: '02:FF:EE:DD:CC:99' })));
+    act(() => result.current.updateMeasurement(id, input({ signalDbm: -50, bssid: '02:FF:EE:DD:CC:99', ssid: 'Neighbor-Network' })));
     assert.deepEqual(result.current.findings.map((finding) => finding.type), ['unrecognized-access-point']);
     act(() => result.current.updateMeasurement(id, input({ signalDbm: -50 })));
     assert.equal(result.current.findings.length, 0);
@@ -88,10 +88,10 @@ describe('shared measurement findings', () => {
     const oldId = result.current.measurements[0].id;
     act(() => result.current.replaceMeasurements(DEMO_MEASUREMENTS));
     const expected = result.current.findings;
-    assert.equal(expected.length, 4);
+    assert.equal(expected.length, 9);
     assert.ok(expected.every((finding) => !finding.affectedMeasurementIds.includes(oldId)));
     act(() => result.current.replaceMeasurements([...DEMO_MEASUREMENTS]));
-    assert.equal(result.current.measurements.length, 10);
+    assert.equal(result.current.measurements.length, DEMO_MEASUREMENTS.length);
     assert.deepEqual(result.current.findings, expected);
     act(() => result.current.replaceMeasurements([]));
     assert.equal(result.current.findings.length, 0);
@@ -106,7 +106,7 @@ describe('shared measurement findings', () => {
     assert.deepEqual(weakFindings().map((finding) => finding.affectedMeasurementIds), [['demo-05']]);
     act(() => result.current.deleteMeasurement('demo-05'));
     assert.equal(weakFindings().length, 0);
-    assert.equal(result.current.findings.length, 2);
+    assert.equal(result.current.findings.length, 7);
   });
 
   it('persists measurements and recalculates findings when the provider is remounted', () => {

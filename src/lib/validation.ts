@@ -1,4 +1,5 @@
-import { ZONES, type Measurement, type MeasurementInput } from '../types';
+import { ZONES, SECURITY_MODES, NETWORK_PURPOSES, GUEST_ISOLATION_OPTIONS, AUTHORIZATION_STATUSES, type Measurement, type MeasurementInput } from '../types';
+import { getSecurityConfiguration } from './securityConfiguration';
 
 export interface MeasurementFormValues {
   locationName: string;
@@ -8,6 +9,11 @@ export interface MeasurementFormValues {
   ssid: string;
   bssid: string;
   signalDbm: string;
+  securityMode?: string;
+  networkPurpose?: string;
+  guestIsolation?: string;
+  authorizationStatus?: string;
+  evidenceNotes?: string;
 }
 
 export type MeasurementFormErrors = Partial<Record<keyof MeasurementFormValues, string>>;
@@ -20,12 +26,18 @@ export const EMPTY_FORM_VALUES: MeasurementFormValues = {
   ssid: '',
   bssid: '',
   signalDbm: '',
+  securityMode: 'unknown',
+  networkPurpose: 'unknown',
+  guestIsolation: 'unknown',
+  authorizationStatus: 'unknown',
+  evidenceNotes: '',
 };
 
 const BSSID_PATTERN = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 
 export function toFormValues(measurement: Measurement): MeasurementFormValues {
   return {
+    ...getSecurityConfiguration(measurement),
     locationName: measurement.locationName,
     zone: measurement.zone,
     x: String(measurement.x),
@@ -98,6 +110,20 @@ export function validateMeasurementForm(
   const signalMessage = signalError(values.signalDbm);
   if (signalMessage) errors.signalDbm = signalMessage;
 
+  const securityMode = SECURITY_MODES.find(value => value === (values.securityMode ?? 'unknown'));
+  const networkPurpose = NETWORK_PURPOSES.find(value => value === (values.networkPurpose ?? 'unknown'));
+  const guestIsolation = GUEST_ISOLATION_OPTIONS.find(value => value === (values.guestIsolation ?? 'unknown'));
+  const authorizationStatus = AUTHORIZATION_STATUSES.find(value => value === (values.authorizationStatus ?? 'unknown'));
+  if (!securityMode) errors.securityMode = 'Choose a listed security configuration or Unknown.';
+  if (!networkPurpose) errors.networkPurpose = 'Choose a listed purpose or Unknown.';
+  if (!guestIsolation) errors.guestIsolation = 'Choose a listed guest isolation setting or Unknown.';
+  if (!authorizationStatus) errors.authorizationStatus = 'Choose a listed authorization status.';
+  const evidenceNotes = (values.evidenceNotes ?? '').trim();
+  if (evidenceNotes.length > 500) errors.evidenceNotes = 'Keep evidence notes to 500 characters or fewer.';
+  if (authorizationStatus === 'confirmed-unauthorized-internal' && !evidenceNotes) {
+    errors.evidenceNotes = 'Document the administrator verification of both unauthorized status and internal network connection.';
+  }
+
   const x = parseNumber(values.x);
   const y = parseNumber(values.y);
   const signalDbm = parseNumber(values.signalDbm);
@@ -108,6 +134,6 @@ export function validateMeasurementForm(
 
   return {
     errors,
-    input: { locationName, zone, x, y, ssid, bssid, signalDbm },
+    input: { locationName, zone, x, y, ssid, bssid, signalDbm, securityMode, networkPurpose, guestIsolation, authorizationStatus, evidenceNotes },
   };
 }

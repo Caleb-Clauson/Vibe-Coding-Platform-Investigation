@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { APPROVED_ACCESS_POINTS, DEMO_MEASUREMENTS } from '../data/demoSurvey';
-import type { Measurement, WiFiFindingType } from '../types';
+import type { Measurement } from '../types';
 import { analyzeWifiMeasurements, classifyIndoorSignal } from './wifiAnalysis';
 
 function reading(overrides: Partial<Measurement> = {}): Measurement {
@@ -11,7 +11,7 @@ function reading(overrides: Partial<Measurement> = {}): Measurement {
     zone: 'Indoor',
     x: 50,
     y: 50,
-    ssid: APPROVED_ACCESS_POINTS[0].ssid,
+    ssid: overrides.ssid ?? (overrides.bssid && !APPROVED_ACCESS_POINTS.some(ap => ap.bssid === overrides.bssid?.trim().toUpperCase()) ? 'Neighbor-Network' : APPROVED_ACCESS_POINTS[0].ssid),
     bssid: APPROVED_ACCESS_POINTS[0].bssid,
     signalDbm: -55,
     ...overrides,
@@ -84,12 +84,11 @@ describe('parking-lot leakage', () => {
     ]), ['unrecognized-access-point']);
   });
 
-  it('also reviews intentionally placed outdoor APs without asserting unwanted leakage', () => {
+  it('does not report intended outdoor coverage as leakage', () => {
     const findings = analyze([
       reading({ zone: 'Parking Lot', signalDbm: -50, bssid: APPROVED_ACCESS_POINTS[1].bssid }),
     ]);
-    assert.equal(findings[0].type, 'possible-signal-leakage');
-    assert.match(findings[0].recommendations.join(' '), /whether parking-lot coverage is intentional/);
+    assert.deepEqual(findings, []);
   });
 });
 
@@ -107,8 +106,8 @@ describe('approved inventory matching', () => {
   });
 
   it('does not approve a BSSID based only on a matching SSID', () => {
-    assert.deepEqual(findingTypes([reading({ bssid: '02:FF:EE:DD:CC:99' })]), [
-      'unrecognized-access-point',
+    assert.deepEqual(findingTypes([reading({ bssid: '02:FF:EE:DD:CC:99', ssid: APPROVED_ACCESS_POINTS[0].ssid })]), [
+      'suspected-evil-twin',
     ]);
   });
 
@@ -201,13 +200,18 @@ describe('finding accuracy and duplicate prevention', () => {
     assert.deepEqual(analyze([]), []);
   });
 
-  it('matches the exact affected IDs in Caleb\'s unchanged demo survey', () => {
+  it('matches the exact affected IDs in the enhanced fictional demo survey', () => {
     const findings = analyze(DEMO_MEASUREMENTS);
     const summary = findings.map(({ type, affectedMeasurementIds }) => ({ type, affectedMeasurementIds }));
     assert.deepEqual(inAnyOrder(summary), inAnyOrder([
       { type: 'weak-indoor-signal', affectedMeasurementIds: ['demo-04'] },
       { type: 'weak-indoor-signal', affectedMeasurementIds: ['demo-05'] },
-      { type: 'possible-signal-leakage', affectedMeasurementIds: ['demo-06', 'demo-07', 'demo-08'] },
+      { type: 'possible-signal-leakage', affectedMeasurementIds: ['demo-12'] },
+      { type: 'suspected-evil-twin', affectedMeasurementIds: ['demo-11'] },
+      { type: 'unrecognized-access-point', affectedMeasurementIds: ['demo-13'] },
+      { type: 'wep-security', affectedMeasurementIds: ['demo-13'] },
+      { type: 'unrecognized-access-point', affectedMeasurementIds: ['demo-14'] },
+      { type: 'open-sensitive-business', affectedMeasurementIds: ['demo-14'] },
       { type: 'unrecognized-access-point', affectedMeasurementIds: ['demo-09', 'demo-10'] },
     ]));
   });
@@ -289,14 +293,15 @@ describe('finding accuracy and duplicate prevention', () => {
   });
 
   it('provides severity, title, description, affected IDs, and actionable recommendations for every issue', () => {
-    const expectedSeverities: Record<WiFiFindingType, string> = {
-      'weak-indoor-signal': 'high',
+    const expectedSeverities: Record<string, string> = {
+      'weak-indoor-signal': 'low',
       'fair-indoor-signal': 'low',
       'possible-signal-leakage': 'medium',
       'unrecognized-access-point': 'medium',
+      'suspected-evil-twin': 'critical', 'wep-security': 'critical', 'open-sensitive-business': 'critical',
     };
     const findings = analyze([...DEMO_MEASUREMENTS, reading({ id: 'fair', signalDbm: -67 })]);
-    assert.equal(findings.length, 5);
+    assert.equal(findings.length, 10);
     for (const finding of findings) {
       assert.equal(finding.severity, expectedSeverities[finding.type]);
       assert.ok(finding.title.length > 0);

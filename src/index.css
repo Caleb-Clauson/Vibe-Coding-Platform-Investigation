@@ -659,7 +659,7 @@ p {
   font-weight: 600;
 }
 
-.severity-high {
+.severity-critical {
   background: var(--color-danger-soft);
   color: var(--color-danger);
   border-color: #fecdca;
@@ -672,10 +672,23 @@ p {
 }
 
 .severity-low {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
-  border-color: #b2ccf5;
+  background: #ecfdf3;
+  color: #166534;
+  border-color: #a7f3c0;
 }
+
+.security-fields { margin: 8px 0 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; min-width: 0; }
+.security-fields legend { font-weight: 600; padding: 0 6px; }
+.security-fields .field-hint { margin-bottom: 12px; }
+.risk-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 4px 0; }
+.risk-counts dt { color: var(--color-muted); font-size: 0.8125rem; }
+.risk-counts dd { font-size: 1.75rem; font-weight: 700; margin: 4px 0 0; }
+.risk-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.risk-filters [aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary-hover); }
+.risk-incomplete { border-left: 3px solid var(--color-warning-text); padding-left: 12px; }
+.finding-basis { font-size: 0.875rem; font-weight: 600; }
+.finding-list .detail-list, .report-findings .detail-list { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .risk-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .fix-report {
   gap: 24px;
@@ -796,12 +809,26 @@ p {
     border: none;
     box-shadow: none;
     padding: 0;
+    display: block;
+    font-size: 10pt;
   }
+
+  .fix-report .report-block { display: block; margin-top: 16pt; }
+  .fix-report .report-findings { display: block; }
+  .fix-report .report-findings > .card { display: block; margin: 10pt 0; padding: 10pt; }
+  .fix-report .card > * + * { margin-top: 6pt; }
+  .fix-report h3, .fix-report h4 { break-after: avoid; }
+  .fix-report .detail-list { font-size: 10pt; }
+  .fix-report .report-table { font-size: 9pt; }
 
   .fix-report .card,
   .report-table tr {
     break-inside: avoid;
   }
+
+  .risk-summary { break-inside: avoid; }
+  .severity-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-table thead { display: table-header-group; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ZONES, type MeasurementInput } from '../types';
+import { ZONES, SECURITY_MODES, NETWORK_PURPOSES, GUEST_ISOLATION_OPTIONS, type MeasurementInput } from '../types';
+import { SECURITY_LABELS, PURPOSE_LABELS, ISOLATION_LABELS } from '../lib/securityConfiguration';
 import {
   validateMeasurementForm,
   type MeasurementFormErrors,
@@ -160,6 +161,36 @@ export function MeasurementForm({ mode, initialValues, onSubmit, onCancel }: Mea
             onChange={(event) => updateField('bssid', event.target.value)}
           />
         </Field>
+        <fieldset className="security-fields field-full">
+          <legend>Security configuration (optional)</legend>
+          <p className="field-hint">Use supplied or administrator-verified information. Leave unknown settings unassessed; signal strength and network names do not reveal encryption.</p>
+          <div className="form-grid">
+            <Field id="securityMode" label="Wireless security" error={errors.securityMode}>
+              <select id="securityMode" className="input" value={values.securityMode ?? 'unknown'} onChange={event => updateField('securityMode', event.target.value)} aria-invalid={Boolean(errors.securityMode)}>
+                {SECURITY_MODES.map(mode => <option key={mode} value={mode}>{SECURITY_LABELS[mode]}</option>)}
+              </select>
+            </Field>
+            <Field id="networkPurpose" label="Network purpose" error={errors.networkPurpose}>
+              <select id="networkPurpose" className="input" value={values.networkPurpose ?? 'unknown'} onChange={event => updateField('networkPurpose', event.target.value)} aria-invalid={Boolean(errors.networkPurpose)}>
+                {NETWORK_PURPOSES.map(purpose => <option key={purpose} value={purpose}>{PURPOSE_LABELS[purpose]}</option>)}
+              </select>
+            </Field>
+            <Field id="guestIsolation" label="Guest isolation" error={errors.guestIsolation}>
+              <select id="guestIsolation" className="input" value={values.guestIsolation ?? 'unknown'} onChange={event => updateField('guestIsolation', event.target.value)} aria-invalid={Boolean(errors.guestIsolation)}>
+                {GUEST_ISOLATION_OPTIONS.map(isolation => <option key={isolation} value={isolation}>{ISOLATION_LABELS[isolation]}</option>)}
+              </select>
+            </Field>
+            <Field id="authorizationStatus" label="Administrator verification" error={errors.authorizationStatus}>
+              <select id="authorizationStatus" className="input" value={values.authorizationStatus ?? 'unknown'} onChange={event => updateField('authorizationStatus', event.target.value)} aria-invalid={Boolean(errors.authorizationStatus)}>
+                <option value="unknown">Unknown / Not assessed</option>
+                <option value="confirmed-unauthorized-internal">Confirmed unauthorized AND connected internally</option>
+              </select>
+            </Field>
+            <Field id="evidenceNotes" label="Verification evidence" hint="Required only for a confirmed unauthorized internal AP. Record how the administrator verified both facts; do not enter passwords or personal data." error={errors.evidenceNotes} className="field-full">
+              <textarea id="evidenceNotes" className="input" rows={3} maxLength={500} value={values.evidenceNotes ?? ''} onChange={event => updateField('evidenceNotes', event.target.value)} aria-invalid={Boolean(errors.evidenceNotes)} />
+            </Field>
+          </div>
+        </fieldset>
       </div>
 
       <div className="form-actions">
