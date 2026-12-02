@@ -92,6 +92,14 @@ interface WeakCell extends MapPoint {
   signalDbm: number;
 }
 
+/** Only indoor measurements with usable coordinates and signal can support indoor placements. */
+export function getIndoorExtenderReadings(measurements: readonly Measurement[]): Measurement[] {
+  return measurements.filter(reading => reading.zone === 'Indoor' &&
+    Number.isFinite(reading.x) && reading.x >= 0 && reading.x <= 100 &&
+    Number.isFinite(reading.y) && reading.y >= 0 && reading.y <= 100 &&
+    Number.isFinite(reading.signalDbm) && reading.signalDbm >= -120 && reading.signalDbm <= 0);
+}
+
 function collectWeakCells(measurements: readonly Measurement[]): WeakCell[] {
   const cells: WeakCell[] = [];
   for (let y = HEAT_CELL_STEP / 2; y < 100; y += HEAT_CELL_STEP) {
@@ -129,9 +137,10 @@ function nearestReading(point: MapPoint, measurements: readonly Measurement[]) {
 export function recommendExtenderPlacements(
   measurements: readonly Measurement[],
 ): ExtenderRecommendation[] {
-  if (measurements.length === 0) return [];
+  const indoorReadings = getIndoorExtenderReadings(measurements);
+  if (indoorReadings.length === 0) return [];
 
-  const weakCells = collectWeakCells(measurements).filter(isIndoor);
+  const weakCells = collectWeakCells(indoorReadings).filter(isIndoor);
   if (weakCells.length === 0) return [];
 
   const remaining = [...weakCells];
@@ -154,7 +163,7 @@ export function recommendExtenderPlacements(
     const avgSignal = bestCovered.reduce((sum, c) => sum + c.signalDbm, 0) / bestCovered.length;
     const target = WIFI_THRESHOLDS.fairIndoorMaxDbm + 3;
     const lift = Math.max(0, Math.round(target - avgSignal));
-    const nearest = nearestReading(bestCenter, measurements);
+    const nearest = nearestReading(bestCenter, indoorReadings);
     const room = describeRoom(bestCenter);
     const recommendedType = pickExtenderType(bestCovered.length, lift);
 
@@ -168,7 +177,7 @@ export function recommendExtenderPlacements(
       nearestReadingName: nearest.measurement?.locationName ?? 'Unknown',
       rationale: `Centered over ${bestCovered.length} weak coverage cells in ${room}. Current average signal ${Math.round(
         avgSignal,
-      )} dBm; a wired extender here could lift the area toward ${target} dBm.`,
+      )} dBm; the planning target is ${target} dBm. Confirm connectivity requirements for the selected device and re-survey after installation.`,
       recommendedType,
     });
 
@@ -203,27 +212,34 @@ export function pickExtenderType(
   coverageCellCount: number,
   estimatedLiftDb: number,
 ): ExtenderTypePick {
-  const weakCellsNeeded = coverageCellCount;
+  // Approximate the weak cells as an equal-area circle; do not reward excess
+  // coverage for a small patch. This is a planning heuristic, not a site measurement.
+  const requiredRadius = Math.min(EXTENDER_COVERAGE_RADIUS,
+    Math.sqrt(Math.max(1, coverageCellCount) * HEAT_CELL_STEP ** 2 / Math.PI));
+  const minPrice = Math.min(...EXTENDER_TYPES.map(type => type.priceUsd));
+  const maxPrice = Math.max(...EXTENDER_TYPES.map(type => type.priceUsd));
+  let bestScore = -Infinity;
   let best: ExtenderTypePick | null = null;
 
   for (const type of EXTENDER_TYPES) {
-    const coverageFit = Math.min(1, type.coverageRadius / EXTENDER_COVERAGE_RADIUS);
+    const coverageFit = Math.min(1, type.coverageRadius / requiredRadius);
     const coverageScore = coverageFit * 60;
 
     const speedAdequacy = Math.min(1, type.maxSpeedMbps / Math.max(600, estimatedLiftDb * 80 + 400));
     const speedScore = speedAdequacy * 25;
 
-    const costScore = Math.max(0, 15 - Math.log10(type.priceUsd) * 12);
+    const costScore = maxPrice === minPrice ? 15 : 15 * (maxPrice - type.priceUsd) / (maxPrice - minPrice);
 
-    const largeAreaPenalty = weakCellsNeeded > 12 && type.coverageRadius < 22 ? -25 : 0;
+    const largeAreaPenalty = type.coverageRadius < requiredRadius ? -25 : 0;
 
     const total = coverageScore + speedScore + costScore + largeAreaPenalty;
 
-    if (!best || total > best.score) {
+    if (total > bestScore) {
+      bestScore = total;
       const reason =
-        type.coverageRadius >= EXTENDER_COVERAGE_RADIUS
-          ? `Covers the full weak area at up to ${type.maxSpeedMbps} Mbps for about ${type.priceUsd}.`
-          : `Lighter coverage (radius ${type.coverageRadius} units) at ${type.maxSpeedMbps} Mbps for about ${type.priceUsd}; best when the dead zone is small.`;
+        type.coverageRadius >= requiredRadius
+          ? `Fits the estimated weak-area size; rated link speed up to ${type.maxSpeedMbps} Mbps, about $${type.priceUsd}.`
+          : `Lighter coverage (radius ${type.coverageRadius} units) with a rated link speed of ${type.maxSpeedMbps} Mbps for about $${type.priceUsd}; best when the dead zone is small.`;
       best = { type, score: Math.round(total * 10) / 10, reason };
     }
   }
