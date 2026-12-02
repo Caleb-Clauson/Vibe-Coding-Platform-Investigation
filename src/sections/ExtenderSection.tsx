@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMeasurements } from '../context/MeasurementContext';
-import { recommendExtenderPlacements } from '../lib/extenderPlacement';
+import { getIndoorExtenderReadings, recommendExtenderPlacements } from '../lib/extenderPlacement';
 import { ExtenderMap } from '../map/ExtenderMap';
 import { ExtenderTooltip } from '../map/ExtenderTooltip';
 
@@ -8,7 +8,8 @@ export function ExtenderSection() {
   const { measurements } = useMeasurements();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const recommendations = useMemo(() => recommendExtenderPlacements(measurements), [measurements]);
+  const indoorReadings = useMemo(() => getIndoorExtenderReadings(measurements), [measurements]);
+  const recommendations = useMemo(() => recommendExtenderPlacements(indoorReadings), [indoorReadings]);
   const hovered = recommendations.find((rec) => rec.id === hoveredId) ?? null;
   const hoveredIndex = hovered ? recommendations.findIndex((rec) => rec.id === hovered.id) : -1;
 
@@ -24,14 +25,16 @@ export function ExtenderSection() {
 
       {measurements.length === 0 ? (
         <p className="empty-state">No readings yet. Add readings in the Survey section first.</p>
+      ) : indoorReadings.length === 0 ? (
+        <p className="empty-state">Add valid indoor readings in the Survey section before requesting indoor extender placements. Parking-lot readings alone cannot establish indoor coverage.</p>
       ) : recommendations.length === 0 ? (
-        <p className="empty-state">No weak indoor coverage was found. Existing signal looks adequate across the floor.</p>
+        <p className="empty-state">No weak indoor coverage was estimated from the supplied indoor readings. Survey more locations to confirm coverage.</p>
       ) : (
         <>
           <div className="card">
             <div className="floor-map-frame">
               <ExtenderMap
-                measurements={measurements}
+                measurements={indoorReadings}
                 recommendations={recommendations}
                 hoveredId={hoveredId}
                 onHover={setHoveredId}
@@ -57,8 +60,9 @@ export function ExtenderSection() {
           <section className="card">
             <h3>Recommended placements</h3>
             <p className="section-note">
-              These are estimates from your survey data. Place extenders where a wired connection is
-              available, then re-survey to confirm improvement.
+              These are estimates from your indoor survey data. Wired devices require an ethernet
+              connection; wireless devices need adequate upstream signal. Verify these requirements
+              at the suggested spot, then re-survey to confirm improvement.
             </p>
             <ul className="extender-list">
               {recommendations.map((rec, index) => (

@@ -19,6 +19,7 @@ This is a demonstration. It uses sample, demo, or user-entered measurements only
 - **Sample data:** one clearly fictional reading ("SAMPLE: Front lobby (fictional)") is included for first-time testing.
 
 - **Map:** plots each reading on a floor-style map, colored by signal strength (good, fair, or weak). Unrecognized access points appear as diamonds. Each reading is labeled on the map, hovering a reading shows its details, and clicking the map places a "Your location" marker with the estimated signal strength at that spot.
+- **Extenders:** estimates indoor placement candidates and suggests device types using the demo catalog's coverage, rated speed, and cost assumptions. Requires valid indoor readings; parking-lot-only surveys prompt users to add indoor measurements.
 - **Findings:** shows LOW, MEDIUM, and CRITICAL security and reliability findings, overall assessment, exact issue counts, severity filters, evidence, and issue-specific remediation.
 - **Fix Report:** a printable summary of findings, recommended fixes, approved access points, and all readings. Use Print to save it as a PDF.
 - **Shared data:** one measurement list is used by every section.
@@ -40,6 +41,16 @@ Pairs must have the same coordinates, zone, network name and access point ID. Un
 Follow-up drafts now recover after a refresh in the same browser. A warning appears if browser storage prevents draft saving. Saving or cancelling a follow-up clears its draft. Comparison bars show the magnitude and direction of recorded changes alongside the precise results table.
 
 This feature adds survey history and measurement comparisons only. Security risk assessment and range-extender placement remain separate teammate features. New workspace code is isolated in `DashboardSection.tsx`, `workspace.css`, and the draft/transfer helpers; navigation integration is in `App.tsx`.
+
+## Extender recommendation behavior
+
+Open **Extenders** after adding indoor measurements. Only readings marked Indoor with valid map coordinates and signal values contribute to this section's coverage estimate, nearest-reading references, and placement suggestions. Outdoor readings remain available in the other sections. An empty survey prompts users to add readings; an outdoor-only survey prompts users to add indoor readings rather than claiming indoor coverage is adequate.
+
+Device selection balances estimated weak-area size, the existing rated-speed heuristic, and relative catalog cost. Smaller coverage needs no longer automatically favor the largest wired model, and cheaper catalog options receive a meaningful cost advantage. Recommendations can differ as the estimated area and signal-lift inputs change.
+
+These are planning estimates based on manually supplied or fictional readings, not verified coverage, throughput, or current shopping advice. The catalog's prices and specifications are illustrative. Wired devices require an ethernet connection; wireless devices need adequate upstream signal. Verify connectivity at a suggested location and re-survey afterward. A few indoor readings do not establish complete floor coverage.
+
+Regression tests cover device-selection variation, outdoor-only and invalid-input rejection, mixed indoor/outdoor surveys, and the corresponding empty-state messages. Run `npm test` and `npm run build` before merging.
 
 ### Local development
 
@@ -99,7 +110,7 @@ The accuracy suite covers thresholds, all security modes, identity evidence, gue
 - `src/context/MeasurementContext.tsx`: shared measurement data and saving.
 - `src/data/demoSurvey.ts`: fictional demo readings, approved access point inventory, and demo detection.
 - `src/lib/`: validation rules, Wi-Fi analysis, finding presentation, and local storage helpers.
-- `src/sections/`: the Survey, Map, Findings, and Fix Report sections.
+- `src/sections/`: Overview, Survey, Map, Extenders, Interference, Findings, Fix Report, and Compare Surveys.
 - `src/survey/`: the reading form, reading list, and approved access point inventory.
 - `src/map/`: the floor map drawing.
 - `src/findings/`: the finding card shown in Findings and the Fix Report.
