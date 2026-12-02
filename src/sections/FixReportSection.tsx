@@ -2,12 +2,12 @@ import { useMeasurements } from '../context/MeasurementContext';
 import { APPROVED_ACCESS_POINTS } from '../data/demoSurvey';
 import { FindingCard } from '../findings/FindingCard';
 import { sortFindingsBySeverity } from '../lib/findingPresentation';
+import { RiskOverview } from '../findings/RiskOverview';
+import { SECURITY_LABELS, PURPOSE_LABELS, getSecurityConfiguration } from '../lib/securityConfiguration';
 
 export function FixReportSection() {
-  const { measurements, findings } = useMeasurements();
+  const { measurements, findings, riskAssessment } = useMeasurements();
   const sorted = sortFindingsBySeverity(findings);
-  const countOf = (severity: 'high' | 'medium' | 'low') =>
-    findings.filter((finding) => finding.severity === severity).length;
 
   return (
     <section className="section-stack" aria-labelledby="report-heading">
@@ -39,10 +39,9 @@ export function FixReportSection() {
             <h4>Summary</h4>
             <p>
               {measurements.length} {measurements.length === 1 ? 'reading' : 'readings'} reviewed.{' '}
-              {findings.length === 0
-                ? 'No issues were found.'
-                : `${findings.length} ${findings.length === 1 ? 'issue' : 'issues'} found: ${countOf('high')} high, ${countOf('medium')} medium, and ${countOf('low')} low priority.`}
+              Findings are prioritized CRITICAL, MEDIUM, then LOW. Potential threats require verification; administrator-confirmed issues are explicitly labeled.
             </p>
+            <RiskOverview assessment={riskAssessment} />
           </section>
 
           <section className="report-block">
@@ -72,7 +71,7 @@ export function FixReportSection() {
           <section className="report-block">
             <h4>Findings and recommended fixes</h4>
             {sorted.length === 0 ? (
-              <p>No fixes are needed based on the current readings.</p>
+              <p>{riskAssessment.status === 'no-issues-detected' ? 'No remediation was identified by these rules in the assessed readings.' : 'Complete the security configuration assessment before concluding that no remediation is needed.'}</p>
             ) : (
               <div className="report-findings">
                 {sorted.map((finding) => (
@@ -92,6 +91,7 @@ export function FixReportSection() {
                   <th scope="col">Network</th>
                   <th scope="col">Access point ID</th>
                   <th scope="col">Signal</th>
+                  <th scope="col">Security / purpose</th>
                 </tr>
               </thead>
               <tbody>
@@ -102,6 +102,7 @@ export function FixReportSection() {
                     <td>{measurement.ssid}</td>
                     <td>{measurement.bssid}</td>
                     <td>{measurement.signalDbm} dBm</td>
+                    <td>{SECURITY_LABELS[getSecurityConfiguration(measurement).securityMode]}<br />{PURPOSE_LABELS[getSecurityConfiguration(measurement).networkPurpose]}</td>
                   </tr>
                 ))}
               </tbody>

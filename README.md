@@ -1,25 +1,25 @@
 # SignalSafe (Demo)
 
-SignalSafe is a small-business Wi-Fi survey demonstration. The finished app will plot Wi-Fi measurements on a map, flag likely problems, and produce a fix report. This version lays the foundation: navigation, measurement entry, shared data, and a fictional demo survey.
+SignalSafe is a small-business Wi-Fi survey demonstration with measurement entry, coverage maps, Wi-Fi risk assessment, a printable fix report, and before-and-after survey comparisons.
 
 This is a demonstration. It uses sample, demo, or user-entered measurements only. It has no accounts, no database, no external services, and no live Wi-Fi scanning. Readings are saved in the browser's local storage, so they stay on the device where they were entered.
 
 ## Current features
 
-- **Navigation** with four sections: Survey, Map, Findings, and Fix Report.
+- **Navigation** includes Overview, Survey, Map, Extenders, Interference, Findings, Fix Report, and Compare Surveys.
 - **Survey section** (complete):
   - Add, edit, and delete Wi-Fi readings.
   - Each reading has a location name, zone (Indoor or Parking Lot), horizontal and vertical map positions (0-100), network name (SSID), access point ID (BSSID), and signal strength in dBm.
   - Inline validation messages explain what to correct before a reading is saved.
   - Deleting asks for confirmation.
-  - **Load Demo Survey** replaces the readings with a fixed set of 10 fictional measurements for Maple Street Bakery (a fictional business). The set covers healthy and weak indoor readings, strong and fair parking-lot readings from the business access point, and readings from an unrecognized access point. Loading the demo again replaces the set rather than adding duplicates. If the current readings differ from the demo set, you are asked to confirm first.
+  - **Load Demo Survey** replaces the readings with 14 fictional Maple Street Bakery measurements. It preserves the original ten locations and adds examples of business SSID impersonation, staff-network leakage, WEP, and open sensitive-business traffic. Loading again replaces rather than duplicates readings, with confirmation before replacing edited data.
   - An approved access point inventory lists the two access points the fictional business owns.
 - **Shared data:** one measurement list is used by every section.
 - **Saving:** readings persist across page refreshes using browser local storage. A warning appears if the browser blocks saving.
 - **Sample data:** one clearly fictional reading ("SAMPLE: Front lobby (fictional)") is included for first-time testing.
 
 - **Map:** plots each reading on a floor-style map, colored by signal strength (good, fair, or weak). Unrecognized access points appear as diamonds. Each reading is labeled on the map, hovering a reading shows its details, and clicking the map places a "Your location" marker with the estimated signal strength at that spot.
-- **Findings:** lists weak and fair indoor signal, possible parking-lot leakage, and unrecognized access points, sorted by priority, with affected readings and recommended actions.
+- **Findings:** shows LOW, MEDIUM, and CRITICAL security and reliability findings, overall assessment, exact issue counts, severity filters, evidence, and issue-specific remediation.
 - **Fix Report:** a printable summary of findings, recommended fixes, approved access points, and all readings. Use Print to save it as a PDF.
 - **Shared data:** one measurement list is used by every section.
 - **Saving:** readings persist across page refreshes using browser local storage. A warning appears if the browser blocks saving.
@@ -49,6 +49,49 @@ npm run dev
 ```
 
 To build for production, run `npm run build`.
+
+For a clean installation and validation, use Node.js 22 or later, `npm ci`, `npm test`, and `npm run build`. The build includes TypeScript checking. No separate lint or type-check script is configured.
+
+## Wi-Fi security risk assessment
+
+The existing `analyzeWifiMeasurements` engine and shared `useMeasurements()` context drive both Findings and Fix Report. `findings` includes stable IDs, severity, evidence basis, affected measurement IDs, location/network/configuration evidence, descriptions, and actionable recommendations. `riskAssessment` provides unique issue counts, the highest applicable severity, and configuration completeness. These results update after adding, editing, deleting, importing, or loading demo readings.
+
+| Risk | Detection rule | Remediation focus |
+| --- | --- | --- |
+| LOW | Strongest valid approved indoor reading at a location is below -70 dBm (weak), or from -70 through -67 dBm inclusive (fair) | Placement, obstructions, additional approved wired AP if needed; remeasure |
+| LOW | Approved AP explicitly intended to cover the parking lot is below -70 dBm outside | Improve intended outdoor coverage; remeasure |
+| MEDIUM | BSSID not in approved inventory, without stronger identity evidence | Verify ownership and inventory; remove only if confirmed unauthorized |
+| MEDIUM | Approved AP stronger than -67 dBm outside, with outdoor coverage not documented as intended | Review coverage intent, placement and transmit power; remeasure |
+| MEDIUM | Reported WPA/TKIP | Disable legacy protection; use WPA3 or WPA2-AES |
+| MEDIUM | Guest network reported not isolated; or open public guest service with isolation unassessed | Verify or configure separation from internal resources |
+| MEDIUM | Open network without explicit sensitive-business traffic or documented isolated public guest use | Verify purpose/sensitivity; secure business service or isolate public guest service |
+| CRITICAL | Unrecognized BSSID uses an approved business SSID | Potential impersonation only; verify identity and isolate only if confirmed unauthorized |
+| CRITICAL | Reported WEP | Disable WEP; use WPA3 or WPA2-AES; replace incompatible equipment |
+| CRITICAL | Reported open network explicitly carrying sensitive business traffic | Stop sensitive traffic on open service and enable suitable encryption |
+| CRITICAL | Administrator explicitly reports unauthorized status AND internal connection, with supporting notes | Administrator-led isolation/removal and evidence review |
+
+WPA2-AES, WPA2-Enterprise, WPA3, and WPA2/WPA3 transition mode are not automatically labeled insecure solely because of their mode. WPA3 can be considered where supported; support is not inferred. An intentionally public open guest network documented as isolated does not generate a critical or open-network finding solely for being open. The inventory marks the existing outdoor guest AP as intended outdoor service, so strong readings from it are not treated as unwanted leakage. Approved SSIDs documented as public guest service do not trigger the business-SSID impersonation rule.
+
+BSSIDs match case-insensitively with surrounding whitespace ignored; SSIDs remain case-sensitive. Identity concerns are mutually exclusive per BSSID: administrator-confirmed internal unauthorized status supersedes suspected impersonation, which supersedes a generic unrecognized finding. Configuration issues remain separate actionable findings. Repeated observations group by issue type and BSSID, while indoor coverage retains the existing strongest-approved-reading-per-location rule. Affected IDs appear once. Counts represent distinct issues, not distinct APs, readings, or confirmed attacks.
+
+### Configuration and saved surveys
+
+Survey adds optional wireless security, network purpose (including explicitly sensitive business traffic), guest isolation, administrator verification, and evidence notes. No passwords are collected. Confirmation of an unauthorized internal AP requires notes documenting both facts. Missing or invalid saved configuration defaults to Unknown, never to Open or WEP. Existing local storage keys, imports, comparison snapshots, coordinates, and map layout remain compatible. Security is never inferred from signal strength, SSID, or BSSID.
+
+An empty survey or a survey with only unassessed security and no findings shows **Insufficient data**, rather than declaring the network safe. Assessed readings without detected issues show **No detected issues**. When findings exist, the overall level is their highest severity; a separate notice discloses missing security/isolation information. Both Findings and the printable Fix Report include these limitations.
+
+Assessment uses fictional or manually supplied data only. It does not independently confirm vulnerabilities, unauthorized access, active attacks, throughput, or channel congestion. Configuration and administrator confirmations are supplied evidence, not scanner results. All information stays in browser local storage; no accounts, backend, database, paid APIs, or live scanning are added.
+
+### Class demonstration
+
+1. Open Survey and load the fictional demo. Review the optional security configuration fields.
+2. Open Map to show the existing coverage view and preserved original locations.
+3. Open Findings: the demo has **9 distinct findings: 3 CRITICAL, 4 MEDIUM, 2 LOW**. Two neighbor readings remain unassessed for security.
+4. Filter CRITICAL and show the suspected business SSID impersonation, WEP, and open sensitive-business examples. Explain that suspected impersonation requires verification.
+5. Edit Temporary POS setup to WPA3-Personal. Its open sensitive-business finding disappears; its unrecognized inventory identity still requires review.
+6. Open Fix Report, explain prioritized recommendations and assessment limitations, then choose Print report to preview or save a PDF.
+
+The accuracy suite covers thresholds, all security modes, identity evidence, guest isolation, deduplication, counts, sorting, reactive edits, legacy storage, imports, demo reloads, Findings filters, report printing, and existing map/comparison workflows.
 
 ## Project structure
 

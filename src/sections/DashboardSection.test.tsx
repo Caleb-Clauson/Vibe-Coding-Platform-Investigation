@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MeasurementProvider } from '../context/MeasurementContext';
 import { DashboardSection, type WorkspaceSection } from './DashboardSection';
+import { DEMO_MEASUREMENTS } from '../data/demoSurvey';
 import { SNAPSHOT_KEY } from '../lib/surveyComparison';
 
 beforeEach(() => {
@@ -33,5 +34,5 @@ it('loads the fictional demo and takes users to Survey', () => {
   render(<MeasurementProvider><DashboardSection navigate={section => { destination = section; }} /></MeasurementProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Explore fictional demo' }));
   assert.equal(destination, 'survey');
-  assert.equal(JSON.parse(localStorage.getItem('signalsafe.measurements.v1')!).length, 10);
+  assert.equal(JSON.parse(localStorage.getItem('signalsafe.measurements.v1')!).length, DEMO_MEASUREMENTS.length);
 });
